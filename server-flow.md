@@ -105,6 +105,29 @@ sequenceDiagram
 
 `excludeCredentials` lists the user's existing passkeys (`[]` if none), so the same device is not added twice. Leave out fields with no value instead of sending `null`; browsers reject some nulls. The [README](../../README.md#registration-options-explained) explains every field.
 
+#### Credential ID and `transports`
+
+Each entry in `excludeCredentials` describes a passkey the user already has. Both values come from the device, which sent them when that passkey was created:
+
+- **`id`**: the credential ID (`credential.id`).
+- **`transports`**: the ways the browser can reach the passkey (`credential.response.transports`). It is a hint that helps the browser look in the right place.
+
+| Value | Meaning |
+| --- | --- |
+| `internal` | Built into the device: Face ID, Touch ID, fingerprint, Windows Hello |
+| `hybrid` | On another phone or tablet: scan a QR code, connect over Bluetooth |
+| `usb` | Security key plugged into USB |
+| `nfc` | Security key or card tapped on the device |
+| `ble` | Security key over Bluetooth |
+| `smart-card` | Smart card in a reader |
+
+For example, `["hybrid", "internal"]` is typical for a passkey saved in a phone or password manager: use it directly on that device, or from another device by scanning a QR code.
+
+- Save the values as received. The order does not matter.
+- Send them back in `excludeCredentials` here and in `allowCredentials` in [Flow 2](#flow-2-sign-in-with-a-passkey).
+- If the device sent none, leave the field out. Do not send `null`.
+- Do not use them for security decisions: they are not signed.
+
 ### `POST /auth/passkeys/verify`
 
 The app sends:
@@ -284,7 +307,7 @@ Let `ORIGINS` be your configured list, with the main `https://` domain first.
 | `user_id` | same type as your user ID | owner |
 | `public_key` | bytes | COSE format, saved exactly as the library returns it |
 | `sign_count` | 64-bit integer | the value is an unsigned 32-bit number |
-| `transports` | text | e.g. `internal,hybrid`; sent back in `excludeCredentials` and `allowCredentials` |
+| `transports` | text | e.g. `internal,hybrid` ([meaning](#credential-id-and-transports)) |
 | `device_type` | text | `multi_device` if the BE (backup eligible) flag is set, otherwise `single_device` |
 | `backed_up` | boolean | the BS (backup state) flag |
 | `name` | text | shown to the user |
